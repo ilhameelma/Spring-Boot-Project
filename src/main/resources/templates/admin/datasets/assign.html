@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Assigner des annotateurs — NLP Platform</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; background: #f3f4f6; }
+
+        .navbar {
+            background: linear-gradient(135deg, #1a1a2e, #0f3460);
+            color: white;
+            padding: 16px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .navbar h1 { font-size: 18px; }
+        .navbar a {
+            color: rgba(255,255,255,0.8);
+            text-decoration: none;
+            font-size: 14px;
+            background: rgba(255,255,255,0.1);
+            padding: 6px 14px;
+            border-radius: 6px;
+        }
+
+        .container { padding: 40px 32px; max-width: 900px; margin: 0 auto; }
+
+        .info-banner {
+            background: #dbeafe;
+            border: 1px solid #93c5fd;
+            border-radius: 10px;
+            padding: 16px 20px;
+            margin-bottom: 24px;
+            color: #1e40af;
+            font-size: 14px;
+        }
+        .info-banner strong { display: block; margin-bottom: 4px; }
+
+        .alert {
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+        .alert-error { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+        .alert-success { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 28px 32px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            margin-bottom: 24px;
+        }
+        .card h2 {
+            font-size: 18px;
+            color: #1a1a2e;
+            margin-bottom: 6px;
+        }
+        .card-subtitle {
+            color: #6b7280;
+            font-size: 14px;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .dataset-meta {
+            display: flex;
+            gap: 24px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+        .meta-item {
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 12px 20px;
+            text-align: center;
+        }
+        .meta-item .meta-value {
+            font-size: 22px;
+            font-weight: 700;
+            color: #0f3460;
+        }
+        .meta-item .meta-label {
+            font-size: 12px;
+            color: #6b7280;
+            margin-top: 2px;
+        }
+
+        .section-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .annotator-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .annotator-card {
+            border: 2px solid #e5e7eb;
+            border-radius: 10px;
+            padding: 14px 16px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            cursor: pointer;
+            transition: all 0.15s;
+            position: relative;
+        }
+        .annotator-card:hover {
+            border-color: #0f3460;
+            background: #f0f4ff;
+        }
+        .annotator-card.selected {
+            border-color: #0f3460;
+            background: #eff6ff;
+        }
+        .annotator-card.already-assigned {
+            border-color: #10b981;
+            background: #f0fdf4;
+        }
+
+        .annotator-card input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: #0f3460;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .annotator-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #0f3460, #16213e);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+        .already-assigned .annotator-avatar {
+            background: linear-gradient(135deg, #10b981, #065f46);
+        }
+
+        .annotator-info { flex: 1; min-width: 0; }
+        .annotator-name {
+            font-weight: 600;
+            font-size: 14px;
+            color: #1f2937;
+        }
+        .annotator-login {
+            font-size: 12px;
+            color: #6b7280;
+            margin-top: 2px;
+        }
+
+        .badge-assigned {
+            font-size: 10px;
+            background: #d1fae5;
+            color: #065f46;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-weight: 600;
+        }
+
+        .empty-annotateurs {
+            text-align: center;
+            padding: 40px;
+            color: #9ca3af;
+            border: 2px dashed #e5e7eb;
+            border-radius: 10px;
+        }
+
+        .config-section {
+            margin-bottom: 24px;
+        }
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 6px;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.2s;
+        }
+        .form-group input:focus {
+            outline: none;
+            border-color: #0f3460;
+        }
+        .help-text {
+            font-size: 12px;
+            color: #6b7280;
+            margin-top: 4px;
+        }
+
+        .counter-bar {
+            background: #f3f4f6;
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .counter-bar .count {
+            font-weight: 700;
+            color: #0f3460;
+            font-size: 18px;
+        }
+        .counter-bar.ok { background: #f0fdf4; color: #065f46; }
+        .counter-bar.warning { background: #fef3c7; color: #92400e; }
+
+        .preview-info {
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 12px 16px;
+            font-size: 13px;
+            color: #4b5563;
+            margin-bottom: 20px;
+        }
+        .preview-info span {
+            font-weight: 700;
+            color: #0f3460;
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 12px;
+        }
+        .btn-primary {
+            background: #0f3460;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: opacity 0.2s;
+        }
+        .btn-primary:hover { opacity: 0.9; }
+        .btn-primary:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+        }
+        .btn-secondary {
+            background: #6b7280;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            font-size: 14px;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <h1>🧠 NLP Annotation Platform</h1>
+    <a th:href="@{/admin/datasets/{id}(id=${dataset.id})}">← Retour au dataset</a>
+</nav>
+
+<div class="container">
+
+    <!-- Alertes flash -->
+    <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+    <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+
+    <!-- Bandeau info règle métier -->
+    <div class="info-banner">
+        <strong>📋 Règle d'assignation</strong>
+        Chaque texte du dataset sera assigné à <strong>au moins 3 annotateurs</strong> choisis aléatoirement parmi ceux que vous sélectionnez. Sélectionnez donc au minimum 3 annotateurs.
+    </div>
+
+    <div class="card">
+        <h2>👥 Assigner des annotateurs</h2>
+        <div class="card-subtitle"
+             th:text="'Dataset : ' + ${dataset.nomDataset} + ' — ' + ${dataset.couplesTextes.size()} + ' textes à annoter'">
+        </div>
+
+        <!-- Méta du dataset -->
+        <div class="dataset-meta">
+            <div class="meta-item">
+                <div class="meta-value" th:text="${dataset.couplesTextes.size()}">0</div>
+                <div class="meta-label">Textes</div>
+            </div>
+            <div class="meta-item">
+                <div class="meta-value" th:text="${dataset.classesPossibles.size()}">0</div>
+                <div class="meta-label">Classes</div>
+            </div>
+            <div class="meta-item">
+                <div class="meta-value">3</div>
+                <div class="meta-label">Annotateurs / texte</div>
+            </div>
+            <div class="meta-item">
+                <div class="meta-value" id="previewTaches">—</div>
+                <div class="meta-label">Tâches à créer</div>
+            </div>
+        </div>
+
+        <form method="post" th:action="@{/admin/datasets/{id}/assign(id=${dataset.id})}" id="assignForm">
+
+            <!-- Sélection des annotateurs -->
+            <div class="section-title">
+                👤 Sélectionner les annotateurs
+            </div>
+
+            <!-- Compteur dynamique -->
+            <div class="counter-bar warning" id="counterBar">
+                <span>Annotateurs sélectionnés : <span class="count" id="counterValue">0</span> / <span th:text="${annotateurs.size()}">0</span></span>
+                <span id="counterMsg" style="font-size: 13px;">⚠️ Minimum 3 requis</span>
+            </div>
+
+            <!-- Grille des annotateurs -->
+            <div th:if="${annotateurs.empty}" class="empty-annotateurs">
+                <p>⚠️ Aucun annotateur créé.<br>
+                    <a href="/admin/annotateurs/new" style="color: #0f3460;">Créer un annotateur →</a>
+                </p>
+            </div>
+
+            <div th:unless="${annotateurs.empty}" class="annotator-grid">
+                <label th:each="a : ${annotateurs}"
+                       class="annotator-card"
+                       th:classappend="${dejassignes.contains(a.id)} ? 'already-assigned' : ''"
+                       th:for="${'annot-' + a.id}">
+
+                    <input type="checkbox"
+                           name="annotateurIds"
+                           th:id="${'annot-' + a.id}"
+                           th:value="${a.id}"
+                           th:checked="${dejassignes.contains(a.id)}"
+                           onchange="updateCounter()">
+
+                    <div class="annotator-avatar"
+                         th:text="${#strings.substring(a.prenom, 0, 1) + #strings.substring(a.nom, 0, 1)}">
+                        AB
+                    </div>
+
+                    <div class="annotator-info">
+                        <div class="annotator-name" th:text="${a.prenom + ' ' + a.nom}">Prénom Nom</div>
+                        <div class="annotator-login" th:text="'@' + ${a.login}">@login</div>
+                        <span th:if="${dejassignes.contains(a.id)}" class="badge-assigned">✓ Déjà assigné</span>
+                    </div>
+                </label>
+            </div>
+
+            <!-- Aperçu du nombre de tâches -->
+            <div class="preview-info" id="previewInfo" style="display:none;">
+                🔢 <span id="nbTextes" th:text="${dataset.couplesTextes.size()}">0</span> textes
+                × <span>3 annotateurs</span> = <span id="totalTaches" class="count">0</span> tâches à créer
+            </div>
+
+            <!-- Configuration -->
+            <div class="config-section">
+                <div class="section-title">⚙️ Configuration</div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="dateLimit">Date limite d'annotation</label>
+                        <input type="date" id="dateLimit" name="dateLimit"
+                               th:min="${#temporals.format(#temporals.createNow(), 'yyyy-MM-dd')}">
+                        <div class="help-text">Optionnel — par défaut 30 jours à partir d'aujourd'hui</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn-primary" id="submitBtn" disabled>
+                    ✓ Lancer l'assignation
+                </button>
+                <a th:href="@{/admin/datasets/{id}(id=${dataset.id})}" class="btn-secondary">Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    const nbTextes = parseInt(document.getElementById('nbTextes').textContent) || 0;
+
+    function updateCounter() {
+        const checkboxes = document.querySelectorAll('input[name="annotateurIds"]:checked');
+        const count = checkboxes.length;
+        const counterValue = document.getElementById('counterValue');
+        const counterBar = document.getElementById('counterBar');
+        const counterMsg = document.getElementById('counterMsg');
+        const submitBtn = document.getElementById('submitBtn');
+        const previewInfo = document.getElementById('previewInfo');
+        const previewTaches = document.getElementById('previewTaches');
+        const totalTaches = document.getElementById('totalTaches');
+
+        counterValue.textContent = count;
+
+        // Mettre à jour l'apparence de la card sélectionnée
+        document.querySelectorAll('.annotator-card').forEach(card => {
+            const cb = card.querySelector('input[type="checkbox"]');
+            if (cb && cb.checked) {
+                card.classList.add('selected');
+            } else {
+                card.classList.remove('selected');
+            }
+        });
+
+        if (count >= 3) {
+            counterBar.className = 'counter-bar ok';
+            counterMsg.textContent = '✓ Sélection valide';
+            submitBtn.disabled = false;
+            previewInfo.style.display = 'block';
+            const tacheCount = nbTextes * 3;
+            totalTaches.textContent = tacheCount;
+            previewTaches.textContent = tacheCount;
+        } else {
+            counterBar.className = 'counter-bar warning';
+            counterMsg.textContent = '⚠️ Minimum 3 requis (' + (3 - count) + ' de plus)';
+            submitBtn.disabled = true;
+            previewInfo.style.display = 'none';
+            previewTaches.textContent = '—';
+        }
+    }
+
+    // Init au chargement
+    updateCounter();
+</script>
+</body>
+</html>

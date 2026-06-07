@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Annotation — NLP Platform</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', sans-serif; background: #f3f4f6; }
+
+        .navbar {
+            background: linear-gradient(135deg, #064e3b, #065f46);
+            color: white;
+            padding: 16px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .navbar h1 { font-size: 18px; }
+        .navbar a {
+            color: rgba(255,255,255,0.8);
+            text-decoration: none;
+            font-size: 14px;
+            background: rgba(255,255,255,0.1);
+            padding: 6px 14px;
+            border-radius: 6px;
+        }
+
+        .container { padding: 32px; max-width: 860px; margin: 0 auto; }
+
+        /* Progression */
+        .progress-header {
+            margin-bottom: 20px;
+        }
+        .progress-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            color: #6b7280;
+            margin-bottom: 8px;
+        }
+        .progress-bar {
+            background: #e5e7eb;
+            border-radius: 20px;
+            height: 8px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            background: #065f46;
+            height: 100%;
+            border-radius: 20px;
+            transition: width 0.4s;
+        }
+
+        /* Alerte de sauvegarde */
+        .saved-toast {
+            background: #d1fae5;
+            color: #065f46;
+            border: 1px solid #6ee7b7;
+            padding: 10px 16px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-size: 14px;
+            text-align: center;
+            display: none;
+        }
+
+        /* Carte principale */
+        .card {
+            background: white;
+            border-radius: 14px;
+            padding: 32px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.07);
+        }
+
+        /* Textes */
+        .text-container {
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 10px;
+            padding: 24px;
+            margin-bottom: 28px;
+        }
+        .text-label {
+            font-size: 11px;
+            font-weight: 700;
+            color: #9ca3af;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 10px;
+        }
+        .text-value {
+            font-size: 16px;
+            line-height: 1.7;
+            color: #1f2937;
+        }
+        .separator {
+            border: none;
+            border-top: 1px solid #e5e7eb;
+            margin: 20px 0;
+        }
+
+        /* Classes */
+        .classes-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 14px;
+        }
+        .classes-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 28px;
+        }
+        .class-btn {
+            padding: 12px 28px;
+            border: 2px solid #e5e7eb;
+            border-radius: 10px;
+            background: white;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 600;
+            color: #374151;
+            transition: all 0.15s;
+            user-select: none;
+        }
+        .class-btn:hover {
+            border-color: #065f46;
+            color: #065f46;
+            background: #f0fdf4;
+        }
+        .class-btn.selected {
+            background: #065f46;
+            border-color: #065f46;
+            color: white;
+        }
+
+        /* Navigation */
+        .nav-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 8px;
+        }
+        .btn {
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            border: none;
+        }
+        .btn-save {
+            background: #065f46;
+            color: white;
+            padding: 12px 28px;
+        }
+        .btn-save:disabled { background: #9ca3af; cursor: not-allowed; }
+        .btn-nav {
+            background: #f3f4f6;
+            color: #374151;
+            border: 1px solid #e5e7eb;
+        }
+        .btn-nav:hover { background: #e5e7eb; }
+        .btn-quit {
+            color: #6b7280;
+            font-size: 13px;
+            text-decoration: none;
+            margin-top: 16px;
+            display: block;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <h1>🧠 NLP Annotation Platform</h1>
+    <a th:href="@{/annotateur/dashboard}">← Retour au dashboard</a>
+</nav>
+
+<div class="container">
+
+    <!-- Progression -->
+    <div class="progress-header">
+        <div class="progress-meta">
+            <span>📝 Texte <strong th:text="${indexActuel + 1}">1</strong> / <span th:text="${totalTextes}">0</span></span>
+            <span>✅ <span th:text="${annotationsCount}">0</span> annotés — <span th:text="${progression}">0</span>%</span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" th:style="'width: ' + ${progression} + '%;'"></div>
+        </div>
+    </div>
+
+    <!-- Toast de confirmation -->
+    <div class="saved-toast" id="savedToast">✓ Annotation sauvegardée !</div>
+
+    <!-- Formulaire principal -->
+    <form method="post"
+          th:action="@{/annotateur/tache/{id}/save(id=${tache.id})}"
+          id="annotationForm">
+
+        <input type="hidden" name="index" th:value="${indexActuel}"/>
+
+        <div class="card">
+
+            <!-- Textes à annoter -->
+            <div class="text-container">
+                <div class="text-label">📄 Texte 1</div>
+                <div class="text-value" th:text="${currentCouple.texte1}">Texte 1</div>
+
+                <div th:if="${currentCouple.texte2 != null and !#strings.isEmpty(currentCouple.texte2)}">
+                    <hr class="separator">
+                    <div class="text-label">📄 Texte 2</div>
+                    <div class="text-value" th:text="${currentCouple.texte2}">Texte 2</div>
+                </div>
+            </div>
+
+            <!-- Choix de la classe -->
+            <div class="classes-title">🏷️ Choisissez une classe :</div>
+            <div class="classes-grid">
+                <!--
+                    CORRECTION : utiliser libelleClasse (nom réel du champ)
+                    au lieu de label (qui n'existe pas dans ClassePossible)
+                -->
+                <div th:each="classe : ${tache.coupleTexte.dataset.classesPossibles}"
+                     class="class-btn"
+                     th:classappend="${classe.libelleClasse == classeSelectionnee ? ' selected' : ''}"
+                     th:data-value="${classe.libelleClasse}"
+                     th:text="${classe.libelleClasse}"
+                     onclick="selectClass(this)">
+                </div>
+            </div>
+
+            <input type="hidden" name="classe" id="classeInput" th:value="${classeSelectionnee}"/>
+
+            <!-- Boutons de navigation -->
+            <div class="nav-bar">
+                <!-- Précédent -->
+                <a th:if="${indexActuel > 0}"
+                   th:href="@{/annotateur/tache/{id}(id=${tachesDataset[indexActuel - 1].id}, index=${indexActuel - 1})}"
+                   class="btn btn-nav">← Précédent</a>
+                <span th:unless="${indexActuel > 0}"></span>
+
+                <!-- Sauvegarder -->
+                <button type="submit" class="btn btn-save" id="saveBtn" disabled>
+                    💾 Sauvegarder
+                </button>
+
+                <!-- Suivant (sans sauvegarder) -->
+                <a th:if="${indexActuel < totalTextes - 1}"
+                   th:href="@{/annotateur/tache/{id}(id=${tachesDataset[indexActuel + 1].id}, index=${indexActuel + 1})}"
+                   class="btn btn-nav">Suivant →</a>
+                <span th:unless="${indexActuel < totalTextes - 1}"></span>
+            </div>
+
+        </div>
+    </form>
+
+    <a th:href="@{/annotateur/dashboard}" class="btn-quit">Quitter et revenir au dashboard</a>
+
+</div>
+
+<script>
+    // Activer le bouton si une classe est déjà sélectionnée
+    const saveBtn = document.getElementById('saveBtn');
+    if (document.getElementById('classeInput').value) {
+        saveBtn.disabled = false;
+    }
+
+    function selectClass(element) {
+        document.querySelectorAll('.class-btn').forEach(btn => btn.classList.remove('selected'));
+        element.classList.add('selected');
+        document.getElementById('classeInput').value = element.getAttribute('data-value');
+        saveBtn.disabled = false;
+    }
+
+    // Afficher le toast si on vient de sauvegarder
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('saved') === 'true') {
+        const toast = document.getElementById('savedToast');
+        toast.style.display = 'block';
+        setTimeout(() => { toast.style.display = 'none'; }, 2500);
+    }
+</script>
+</body>
+</html>

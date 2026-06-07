@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard Admin — NLP Annotation</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', sans-serif; background: #f3f4f6; }
+        .navbar {
+            background: linear-gradient(135deg, #1a1a2e, #0f3460);
+            color: white;
+            padding: 16px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .navbar h1 { font-size: 18px; }
+        .navbar a {
+            color: rgba(255,255,255,0.8);
+            text-decoration: none;
+            font-size: 14px;
+            background: rgba(255,255,255,0.1);
+            padding: 6px 14px;
+            border-radius: 6px;
+            transition: background 0.2s;
+        }
+        .navbar a:hover { background: rgba(255,255,255,0.2); }
+        .container { padding: 40px 32px; max-width: 1200px; margin: 0 auto; }
+        .welcome {
+            background: white;
+            border-radius: 12px;
+            padding: 28px 32px;
+            margin-bottom: 32px;
+            border-left: 4px solid #0f3460;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+        .welcome h2 { color: #1a1a2e; font-size: 22px; margin-bottom: 6px; }
+        .welcome p { color: #6b7280; font-size: 14px; }
+        .badge {
+            display: inline-block;
+            background: #dbeafe;
+            color: #1e40af;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 2px 10px;
+            border-radius: 20px;
+            letter-spacing: 0.5px;
+            margin-left: 8px;
+            vertical-align: middle;
+        }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; }
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            text-align: center;
+        }
+        .stat-card .icon { font-size: 36px; margin-bottom: 12px; }
+        .stat-card h3 { font-size: 14px; color: #6b7280; margin-bottom: 4px; }
+        .stat-card .number { font-size: 28px; font-weight: 700; color: #1a1a2e; }
+        .actions { margin-top: 32px; }
+        .actions h3 { font-size: 16px; color: #374151; margin-bottom: 16px; font-weight: 600; }
+        .action-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+        .action-btn {
+            display: block;
+            background: white;
+            border: 2px solid #e5e7eb;
+            border-radius: 10px;
+            padding: 16px 20px;
+            text-decoration: none;
+            color: #374151;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+        .action-btn:hover { border-color: #0f3460; color: #0f3460; background: #f0f4ff; }
+        .action-btn span { display: block; font-size: 22px; margin-bottom: 6px; }
+    </style>
+</head>
+<body>
+<nav class="navbar">
+    <h1>🧠 NLP Annotation Platform</h1>
+    <a href="#" onclick="logout()">⎋ Déconnexion</a>
+
+    <script>
+        function logout() {
+            fetch('/logout', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                credentials: 'same-origin'
+            }).then(() => {
+                window.location.href = '/login?logout=true';
+            });
+        }
+    </script>
+</nav>
+
+<div class="container">
+    <div class="welcome">
+        <h2>Bonjour, <span th:text="${username}">Admin</span> <span class="badge">ADMIN</span></h2>
+        <p>Bienvenue sur le tableau de bord administrateur. Gérez vos datasets, annotateurs et tâches.</p>
+    </div>
+
+    <div class="grid">
+        <div class="stat-card">
+            <div class="icon">📂</div>
+            <h3>Datasets</h3>
+            <div class="number" th:text="${totalDatasets}">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="icon">👥</div>
+            <h3>Annotateurs</h3>
+            <div class="number" th:text="${totalAnnotateurs}">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="icon">📝</div>
+            <h3>Tâches créées</h3>
+            <div class="number" th:text="${totalTaches}">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="icon">✅</div>
+            <h3>Annotations</h3>
+            <div class="number" th:text="${totalAnnotations}">0</div>
+        </div>
+    </div>
+
+    <div class="actions">
+        <h3>Actions rapides</h3>
+        <div class="action-grid">
+            <!-- LIENS CORRIGÉS ICI -->
+            <a class="action-btn" th:href="@{/admin/datasets}">
+                <span>📂</span>Gérer les datasets
+            </a>
+            <a class="action-btn" th:href="@{/admin/annotateurs}">
+                <span>👤</span>Gérer les annotateurs
+            </a>
+            <a class="action-btn" th:href="@{/admin/statistiques}">
+                <span>📊</span>Statistiques
+            </a>
+        </div>
+    </div>
+</div>
+</body>
+</html>

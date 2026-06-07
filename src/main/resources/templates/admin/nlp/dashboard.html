@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Entraînement NLP</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css"/>
+    <style>
+        #log-console {
+            background: #1e1e1e; color: #d4d4d4; font-family: monospace;
+            font-size: 0.85rem; height: 400px; overflow-y: auto;
+            padding: 1rem; border-radius: 8px;
+        }
+        .log-info    { color: #4ec9b0; }
+        .log-metric  { color: #dcdcaa; font-weight: bold; }
+        .log-error   { color: #f44747; }
+        .log-success { color: #6a9955; font-weight: bold; }
+    </style>
+</head>
+<body class="bg-light">
+<div class="container py-4">
+
+    <h2>🤖 Entraînement NLP — <span th:text="${dataset.nomDataset}"></span></h2>
+    <a th:href="@{/admin/datasets/{id}(id=${dataset.id})}" class="btn btn-outline-secondary btn-sm mb-3">← Retour au dataset</a>
+
+    <!-- Bouton lancer -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <h5 class="card-title">Lancer un entraînement</h5>
+            <p class="text-muted">Le modèle sera entraîné sur toutes les annotations du dataset avec TF-IDF + Logistic Regression.</p>
+            <button id="btn-train" class="btn btn-primary" onclick="startTraining()">
+                🚀 Lancer l'entraînement
+            </button>
+            <span id="status-badge" class="badge ms-2 d-none"></span>
+        </div>
+    </div>
+
+    <!-- Console logs -->
+    <div class="card mb-4">
+        <div class="card-header">📟 Logs en temps réel</div>
+        <div class="card-body p-0">
+            <div id="log-console"><span class="text-muted">En attente du lancement...</span></div>
+        </div>
+    </div>
+
+    <!-- Historique -->
+    <div class="card">
+        <div class="card-header">📋 Historique des entraînements</div>
+        <div class="card-body">
+            <table class="table table-hover" th:if="${!historique.isEmpty()}">
+                <thead><tr>
+                    <th>Date</th><th>Statut</th><th>Accuracy</th><th>F1-Score</th><th>Actions</th>
+                </tr></thead>
+                <tbody>
+                <tr th:each="e : ${historique}">
+                    <td th:text="${#temporals.format(e.dateEntrainement, 'dd/MM/yyyy HH:mm')}"></td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${e.statut == 'TERMINE'} ? 'bg-success' : (${e.statut == 'ERREUR'} ? 'bg-danger' : 'bg-warning')"
+                              th:text="${e.statut}"></span>
+                    </td>
+                    <td th:text="${e.accuracy != null} ? ${#numbers.formatDecimal(e.accuracy * 100, 1, 2)} + '%' : '—'"></td>
+                    <td th:text="${e.f1Score != null} ? ${#numbers.formatDecimal(e.f1Score, 1, 4)} : '—'"></td>
+                    <td>
+                        <a th:href="@{/admin/nlp/entrainement/{id}(id=${e.id})}" class="btn btn-sm btn-outline-primary">Détails</a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+            <p class="text-muted" th:if="${historique.isEmpty()}">Aucun entraînement lancé pour ce dataset.</p>
+        </div>
+    </div>
+</div>
+
+<script th:inline="javascript">
+    function startTraining() {
+        const btn = document.getElementById('btn-train');
+        const console_ = document.getElementById('log-console');
+        const badge = document.getElementById('status-badge');
+
+        btn.disabled = true;
+        btn.textContent = '⏳ Entraînement en cours...';
+        console_.innerHTML = '';
+        badge.className = 'badge ms-2 bg-warning';
+        badge.textContent = 'EN_COURS';
+        badge.classList.remove('d-none');
+
+        const datasetId = /*[[${dataset.id}]]*/ 0;
+        const evtSource = new EventSource(`/admin/nlp/dataset/${datasetId}/train`);
+
+        evtSource.addEventListener('log', e => {
+            const line = document.createElement('div');
+            const text = e.data;
+            if (text.startsWith('[INFO]'))    line.className = 'log-info';
+            else if (text.startsWith('[METRIC]')) line.className = 'log-metric';
+            else if (text.startsWith('[ERROR]')) line.className = 'log-error';
+            else if (text.startsWith('[SUCCESS]')) line.className = 'log-success';
+            line.textContent = text;
+            console_.appendChild(line);
+            console_.scrollTop = console_.scrollHeight;
+        });
+
+        evtSource.addEventListener('status', e => {
+            const status = e.data;
+            badge.textContent = status;
+            badge.className = 'badge ms-2 ' + (status === 'TERMINE' ? 'bg-success' : 'bg-danger');
+            btn.disabled = false;
+            btn.textContent = '🚀 Lancer un nouvel entraînement';
+        });
+
+        evtSource.addEventListener('id', e => {
+            const id = e.data;
+            const link = document.createElement('a');
+            link.href = `/admin/nlp/entrainement/${id}`;
+            link.className = 'btn btn-sm btn-success mt-2';
+            link.textContent = '📊 Voir les résultats détaillés';
+            console_.parentElement.parentElement.appendChild(link);
+            evtSource.close();
+            setTimeout(() => location.reload(), 1500);
+        });
+
+        evtSource.onerror = () => {
+            evtSource.close();
+            btn.disabled = false;
+            btn.textContent = '🚀 Lancer l\'entraînement';
+        };
+    }
+</script>
+</body>
+</html>

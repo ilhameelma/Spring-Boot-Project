@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Statistiques — NLP Annotation</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+            background: #f3f4f6;
+            color: #1f2937;
+            min-height: 100vh;
+        }
+
+        /* ── NAVBAR UNIFIÉE (À COPIER DANS L'AUTRE PAGE) ── */
+        .navbar {
+            background: linear-gradient(135deg, #1a1a2e, #0f3460);
+            color: white;
+            padding: 0 32px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .navbar-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            font-size: 16px;
+            color: white;
+            text-decoration: none;
+            transition: opacity 0.2s;
+        }
+        .navbar-brand:hover {
+            opacity: 0.9;
+        }
+        .navbar-brand .dot {
+            width: 8px;
+            height: 8px;
+            background: #4f8ef7;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.3); }
+        }
+        .navbar-links {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+        .navbar-links a {
+            color: rgba(255,255,255,0.8);
+            text-decoration: none;
+            font-size: 13px;
+            padding: 8px 14px;
+            border-radius: 8px;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+        .navbar-links a:hover, .navbar-links a.active {
+            color: white;
+            background: rgba(255,255,255,0.15);
+        }
+        .navbar-links a:last-child {
+            color: #fca5a5;
+        }
+        .navbar-links a:last-child:hover {
+            background: rgba(239,68,68,0.2);
+            color: #fecaca;
+        }
+
+        /* ── Layout ── */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 28px 32px;
+        }
+
+        /* ── Breadcrumb ── */
+        .breadcrumb {
+            font-size: 12px;
+            color: #6b7280;
+            margin-bottom: 20px;
+        }
+        .breadcrumb a {
+            color: #0f3460;
+            text-decoration: none;
+        }
+        .breadcrumb a:hover {
+            text-decoration: underline;
+        }
+        .breadcrumb span {
+            margin: 0 6px;
+        }
+
+        /* ── Page header ── */
+        .page-header {
+            margin-bottom: 28px;
+        }
+        .page-header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+            color: #1a1a2e;
+            margin-bottom: 6px;
+        }
+        .page-header p {
+            color: #6b7280;
+            font-size: 14px;
+        }
+
+        /* ── KPI Cards ── */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 32px;
+        }
+        .kpi-card {
+            background: white;
+            border-radius: 14px;
+            padding: 20px 24px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .kpi-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .kpi-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+        }
+        .kpi-card.blue::before   { background: #0f3460; }
+        .kpi-card.purple::before { background: #7c5af7; }
+        .kpi-card.green::before  { background: #22c55e; }
+        .kpi-card.red::before    { background: #ef4444; }
+
+        .kpi-label {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #6b7280;
+            margin-bottom: 10px;
+        }
+        .kpi-value {
+            font-size: 36px;
+            font-weight: 700;
+            line-height: 1;
+            margin-bottom: 4px;
+        }
+        .kpi-card.blue .kpi-value   { color: #0f3460; }
+        .kpi-card.purple .kpi-value { color: #7c5af7; }
+        .kpi-card.green .kpi-value  { color: #22c55e; }
+        .kpi-card.red .kpi-value    { color: #ef4444; }
+        .kpi-sub {
+            font-size: 12px;
+            color: #9ca3af;
+        }
+
+        /* ── Section header ── */
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+        .section-title {
+            font-size: 16px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #374151;
+        }
+        .section-title .icon {
+            width: 28px;
+            height: 28px;
+            background: #e5e7eb;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+
+        /* ── Spam panel ── */
+        .spam-panel {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            border-radius: 12px;
+            padding: 16px 20px;
+            margin-bottom: 24px;
+        }
+        .spam-panel-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: #dc2626;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .spam-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 0;
+            border-bottom: 1px solid #fee2e2;
+            font-size: 12px;
+        }
+        .spam-item:last-child {
+            border-bottom: none;
+        }
+        .spam-item-name {
+            font-weight: 600;
+            color: #1f2937;
+            min-width: 160px;
+        }
+        .spam-item-reason {
+            color: #6b7280;
+            font-family: monospace;
+        }
+        .spam-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: #fef2f2;
+            color: #dc2626;
+            border: 1px solid #fecaca;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        /* ── Dataset cards ── */
+        .datasets-grid {
+            display: grid;
+            gap: 20px;
+        }
+        .dataset-card {
+            background: white;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            transition: box-shadow 0.2s;
+        }
+        .dataset-card:hover {
+            box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+        }
+        .dataset-header {
+            padding: 20px 24px;
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 16px;
+            align-items: start;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .dataset-name {
+            font-size: 16px;
+            font-weight: 700;
+            color: #1a1a2e;
+            margin-bottom: 8px;
+        }
+        .dataset-meta {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        .meta-chip {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: #6b7280;
+        }
+        .meta-chip strong {
+            color: #374151;
+        }
+
+        /* Fleiss kappa badge */
+        .kappa-badge {
+            text-align: right;
+        }
+        .kappa-score {
+            font-size: 28px;
+            font-weight: 700;
+            font-family: monospace;
+            line-height: 1;
+            margin-bottom: 2px;
+        }
+        .kappa-interp {
+            font-size: 11px;
+            padding: 2px 10px;
+            border-radius: 20px;
+            display: inline-block;
+            margin-top: 6px;
+        }
+        .kappa-excellent { background: #dcfce7; color: #166534; }
+        .kappa-bon       { background: #dbeafe; color: #1e40af; }
+        .kappa-modere    { background: #fed7aa; color: #9a3412; }
+        .kappa-faible    { background: #fee2e2; color: #991b1b; }
+        .kappa-na        { background: #f3f4f6; color: #6b7280; }
+
+        /* Progress bar */
+        .progress-section {
+            padding: 16px 24px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .progress-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: #6b7280;
+            margin-bottom: 8px;
+        }
+        .progress-track {
+            background: #e5e7eb;
+            border-radius: 6px;
+            height: 6px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            border-radius: 6px;
+            background: linear-gradient(90deg, #0f3460, #4f8ef7);
+            transition: width 0.6s ease;
+        }
+
+        /* Annotateurs table */
+        .annotateurs-section {
+            padding: 16px 24px;
+        }
+        .annotateurs-title {
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #6b7280;
+            margin-bottom: 12px;
+        }
+        .annotateurs-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .annotateurs-table th {
+            text-align: left;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #6b7280;
+            padding: 8px 10px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .annotateurs-table td {
+            padding: 12px 10px;
+            font-size: 13px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .annotateurs-table tr:last-child td {
+            border-bottom: none;
+        }
+        .annotateurs-table tr:hover td {
+            background: #f9fafb;
+        }
+        .annot-name {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .annot-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #0f3460, #4f8ef7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 700;
+            color: white;
+            flex-shrink: 0;
+        }
+        .annot-avatar.spammer {
+            background: linear-gradient(135deg, #dc2626, #b91c1c);
+        }
+        .annot-fullname {
+            font-weight: 600;
+            font-size: 13px;
+            color: #1f2937;
+        }
+        .annot-login {
+            font-size: 11px;
+            color: #6b7280;
+        }
+        .pct-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .pct-mini-track {
+            flex: 1;
+            background: #e5e7eb;
+            border-radius: 4px;
+            height: 5px;
+            overflow: hidden;
+            min-width: 60px;
+        }
+        .pct-mini-fill {
+            height: 100%;
+            border-radius: 4px;
+            background: #0f3460;
+        }
+        .pct-mini-fill.good {
+            background: #22c55e;
+        }
+        .pct-mini-fill.warn {
+            background: #f59e0b;
+        }
+        .pct-mini-fill.bad {
+            background: #ef4444;
+        }
+        .pct-value {
+            font-size: 12px;
+            color: #6b7280;
+            min-width: 40px;
+            text-align: right;
+        }
+        .ok-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: #f0fdf4;
+            color: #22c55e;
+            border: 1px solid #bbf7d0;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 600;
+        }
+        .kappa-cell {
+            font-family: monospace;
+            font-size: 13px;
+            font-weight: 500;
+        }
+        .btn-link {
+            color: #0f3460;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: gap 0.2s;
+        }
+        .btn-link:hover {
+            gap: 10px;
+            text-decoration: underline;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 60px;
+            background: white;
+            border-radius: 16px;
+            color: #6b7280;
+        }
+
+        @media (max-width: 1024px) {
+            .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 640px) {
+            .kpi-grid { grid-template-columns: 1fr; }
+            .container { padding: 16px; }
+            .dataset-header { grid-template-columns: 1fr; text-align: left; }
+            .kappa-badge { text-align: left; }
+            .navbar { padding: 0 16px; }
+            .navbar-links a { padding: 6px 10px; font-size: 12px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ============================================ -->
+<!-- NAVBAR UNIFIÉE (MÊME CODE DANS LES DEUX PAGES) -->
+<!-- ============================================ -->
+<nav class="navbar">
+    <a class="navbar-brand" th:href="@{/admin/dashboard}">
+        <div class="dot"></div>
+        NLP Annotation Platform
+    </a>
+    <div class="navbar-links">
+        <a th:href="@{/admin/dashboard}">Dashboard</a>
+        <a th:href="@{/admin/datasets}">Datasets</a>
+        <a th:href="@{/admin/annotateurs}">Annotateurs</a>
+        <a th:href="@{/admin/statistiques}" class="active">Statistiques</a>
+        <a href="#" onclick="logout()">Déconnexion</a>
+    </div>
+</nav>
+
+<div class="container">
+
+    <!-- Breadcrumb -->
+    <div class="breadcrumb">
+        <a th:href="@{/admin/dashboard}">admin</a>
+        <span>/</span>
+        <span>statistiques</span>
+    </div>
+
+    <!-- Page header -->
+    <div class="page-header">
+        <h1>📊 Tableau de bord — Statistiques</h1>
+        <p>Progression, métriques d'agrément inter-annotateurs et détection de spammeurs</p>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="kpi-grid">
+        <div class="kpi-card blue">
+            <div class="kpi-label">Datasets</div>
+            <div class="kpi-value" th:text="${totalDatasets}">0</div>
+            <div class="kpi-sub">datasets actifs</div>
+        </div>
+        <div class="kpi-card purple">
+            <div class="kpi-label">Annotations</div>
+            <div class="kpi-value" th:text="${totalAnnotations}">0</div>
+            <div class="kpi-sub">sur <span th:text="${totalTaches}">0</span> tâches</div>
+        </div>
+        <div class="kpi-card green">
+            <div class="kpi-label">Progression</div>
+            <div class="kpi-value"
+                 th:text="${totalTaches > 0 ? #numbers.formatDecimal(totalAnnotations * 100.0 / totalTaches, 0, 0) + '%' : '0%'}">
+                0%
+            </div>
+            <div class="kpi-sub">taux global de complétion</div>
+        </div>
+        <div class="kpi-card red">
+            <div class="kpi-label">Spammeurs détectés</div>
+            <div class="kpi-value" th:text="${totalSpammeurs}">0</div>
+            <div class="kpi-sub">annotateurs suspects</div>
+        </div>
+    </div>
+
+    <!-- Spammeurs panel (visible si > 0) -->
+    <div th:if="${spammeurs != null and !spammeurs.empty}" class="spam-panel">
+        <div class="spam-panel-title">⚠️ Annotateurs suspects détectés</div>
+        <div th:each="sp : ${spammeurs}" class="spam-item">
+            <span class="spam-badge">SPAM</span>
+            <span class="spam-item-name" th:text="${sp.prenom + ' ' + sp.nom + ' (@' + sp.login + ')'}">Nom</span>
+            <span class="spam-item-reason" th:text="${sp.raisonSpam}">raison</span>
+        </div>
+    </div>
+
+    <!-- Per-dataset section -->
+    <div class="section-header">
+        <div class="section-title">
+            <div class="icon">📂</div>
+            Statistiques par dataset
+        </div>
+    </div>
+
+    <div th:if="${statsGlobales == null or statsGlobales.empty}" class="empty-state">
+        <div class="icon">📭</div>
+        <p>Aucun dataset créé pour l'instant.</p>
+    </div>
+
+    <div class="datasets-grid">
+        <div th:each="ds : ${statsGlobales}" class="dataset-card">
+
+            <!-- En-tête dataset -->
+            <div class="dataset-header">
+                <div>
+                    <div class="dataset-name" th:text="${ds.nom}">Dataset</div>
+                    <div class="dataset-meta">
+                        <div class="meta-chip">
+                            📝 <strong th:text="${ds.nbTextes}">0</strong> textes
+                        </div>
+                        <div class="meta-chip">
+                            👥 <strong th:text="${ds.nbAnnotateurs}">0</strong> annotateurs
+                        </div>
+                        <div class="meta-chip">
+                            ✅ <strong th:text="${ds.nbAnnotations}">0</strong> /
+                            <strong th:text="${ds.nbTaches}">0</strong> tâches
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Fleiss Kappa -->
+                <div class="kappa-badge">
+                    <div class="kappa-label">Fleiss' κ</div>
+                    <div class="kappa-score"
+                         th:with="k=${ds.fleissKappa}"
+                         th:classappend="${k >= 0.8 ? 'kappa-excellent' : (k >= 0.6 ? 'kappa-bon' : (k >= 0.4 ? 'kappa-modere' : (k >= 0.0 ? 'kappa-faible' : 'kappa-na')))}"
+                         th:text="${ds.nbAnnotations > 0 ? #numbers.formatDecimal(ds.fleissKappa, 1, 3) : 'N/A'}">
+                        —
+                    </div>
+                    <div>
+                        <span th:with="interp=${T(com.example.projetspring.Services.StatistiquesService).interpreterKappa(ds.fleissKappa)}"
+                              class="kappa-interp"
+                              th:classappend="${interp == 'Excellent' ? 'kappa-excellent' : (interp == 'Bon' ? 'kappa-bon' : (interp == 'Modéré' ? 'kappa-modere' : (interp == 'N/A' ? 'kappa-na' : 'kappa-faible')))}"
+                              th:text="${interp}">
+                            N/A
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Progression -->
+            <div class="progress-section">
+                <div class="progress-info">
+                    <span>Progression globale</span>
+                    <span>
+                        <strong th:text="${ds.nbAnnotations}">0</strong> /
+                        <strong th:text="${ds.nbTaches}">0</strong>
+                        (<strong th:text="${ds.nbTaches > 0 ? #numbers.formatDecimal(ds.tauxGlobal, 0, 0) + '%' : '0%'}">0%</strong>)
+                    </span>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-fill"
+                         th:style="'width:' + (${ds.nbTaches > 0 ? ds.tauxGlobal : 0}) + '%'">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Annotateurs -->
+            <div class="annotateurs-section">
+                <div class="annotateurs-title">Annotateurs assignés</div>
+                <table class="annotateurs-table">
+                    <thead>
+                    <tr>
+                        <th>Annotateur</th>
+                        <th>Complétion</th>
+                        <th>Accord majoritaire</th>
+                        <th>Cohen κ (moy.)</th>
+                        <th>Statut</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="as : ${ds.statsAnnotateurs}">
+                        <td>
+                            <div class="annot-name">
+                                <div class="annot-avatar"
+                                     th:classappend="${as.estSpammeur ? 'spammer' : ''}"
+                                     th:text="${#strings.substring(as.prenom,0,1) + #strings.substring(as.nom,0,1)}">
+                                    AB
+                                </div>
+                                <div>
+                                    <div class="annot-fullname" th:text="${as.prenom + ' ' + as.nom}">Nom</div>
+                                    <div class="annot-login" th:text="'@' + ${as.login}">@login</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="pct-bar">
+                                <div class="pct-mini-track">
+                                    <div class="pct-mini-fill"
+                                         th:classappend="${as.tauxCompletion >= 80 ? 'good' : (as.tauxCompletion >= 40 ? '' : 'bad')}"
+                                         th:style="'width:' + ${as.tauxCompletion} + '%'">
+                                    </div>
+                                </div>
+                                <div class="pct-value" th:text="${#numbers.formatDecimal(as.tauxCompletion,0,0) + '%'}">0%</div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="pct-bar">
+                                <div class="pct-mini-track">
+                                    <div class="pct-mini-fill"
+                                         th:classappend="${as.tauxAccord >= 70 ? 'good' : (as.tauxAccord >= 40 ? 'warn' : 'bad')}"
+                                         th:style="'width:' + ${as.tauxAccord} + '%'">
+                                    </div>
+                                </div>
+                                <div class="pct-value" th:text="${#numbers.formatDecimal(as.tauxAccord,0,0) + '%'}">0%</div>
+                            </div>
+                        </td>
+                        <td>
+                                <span class="kappa-cell"
+                                      th:text="${!#numbers.formatDecimal(as.kappaCohen,1,3).equals('NaN') ? #numbers.formatDecimal(as.kappaCohen,1,3) : 'N/A'}">
+                                    —
+                                </span>
+                        </td>
+                        <td>
+                            <span th:if="${as.estSpammeur}" class="spam-badge" th:title="${as.raisonSpam}">⚠ Suspect</span>
+                            <span th:unless="${as.estSpammeur}" class="ok-badge">✓ OK</span>
+                        </td>
+                    </tr>
+                    <tr th:if="${ds.statsAnnotateurs.empty}">
+                        <td colspan="5" style="color: #9ca3af; text-align: center; padding: 24px; font-size: 13px;">
+                            Aucun annotateur assigné
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Footer -->
+            <div class="dataset-footer">
+                <a th:href="@{/admin/statistiques/dataset/{id}(id=${ds.id})}" class="btn-link">
+                    Voir détails complets →
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function logout() {
+        fetch('/logout', { method: 'POST', credentials: 'same-origin' })
+            .then(() => window.location.href = '/login?logout=true');
+    }
+</script>
+</body>
+</html>

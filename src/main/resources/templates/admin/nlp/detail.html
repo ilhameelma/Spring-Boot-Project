@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Résultats NLP</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css"/>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+</head>
+<body class="bg-light">
+<div class="container py-4">
+
+    <h2>📊 Résultats — <span th:text="${dataset.nomDataset}"></span></h2>
+    <a th:href="@{/admin/nlp/dataset/{id}(id=${dataset.id})}" class="btn btn-outline-secondary btn-sm mb-3">← Retour NLP</a>
+
+    <!-- KPIs -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card text-center border-success">
+                <div class="card-body">
+                    <h6>Accuracy</h6>
+                    <h2 class="text-success"
+                        th:text="${entrainement.accuracy != null} ? ${#numbers.formatDecimal(entrainement.accuracy * 100, 1, 1)} + '%' : '—'"></h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center border-primary">
+                <div class="card-body">
+                    <h6>F1-Score (weighted)</h6>
+                    <h2 class="text-primary"
+                        th:text="${entrainement.f1Score != null} ? ${#numbers.formatDecimal(entrainement.f1Score, 1, 4)} : '—'"></h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h6>Statut</h6>
+                    <span class="badge fs-5"
+                          th:classappend="${entrainement.statut == 'TERMINE'} ? 'bg-success' : 'bg-danger'"
+                          th:text="${entrainement.statut}"></span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h6>Date</h6>
+                    <p th:text="${#temporals.format(entrainement.dateEntrainement, 'dd/MM/yyyy HH:mm')}"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Matrice de confusion -->
+    <div class="card mb-4" th:if="${entrainement.confusionMatrixJson != null}">
+        <div class="card-header">🔢 Matrice de confusion</div>
+        <div class="card-body">
+            <canvas id="cmChart" width="400" height="400" style="max-width:500px"></canvas>
+        </div>
+    </div>
+
+    <!-- Logs -->
+    <div class="card mb-4">
+        <div class="card-header">📟 Logs</div>
+        <div class="card-body p-0">
+            <pre style="background:#1e1e1e;color:#d4d4d4;padding:1rem;border-radius:8px;max-height:300px;overflow-y:auto;font-size:0.8rem;"
+                 th:text="${entrainement.logs}"></pre>
+        </div>
+    </div>
+
+</div>
+
+<script th:inline="javascript">
+    /*<![CDATA[*/
+    const cmData = /*[[${entrainement.confusionMatrixJson}]]*/ null;
+    const classesData = /*[[${entrainement.classesJson}]]*/ null;
+
+    if (cmData && classesData) {
+        const matrix = JSON.parse(cmData);
+        const classes = JSON.parse(classesData);
+
+        // Heatmap-style avec Chart.js
+        const labels = classes;
+        const datasets = matrix.map((row, i) => ({
+            label: labels[i],
+            data: row,
+            backgroundColor: row.map((v, j) => i === j
+                ? `rgba(40,167,69,${Math.min(0.3 + v / 10, 1)})`
+                : `rgba(220,53,69,${Math.min(0.1 + v / 10, 0.8)})`),
+        }));
+
+        // Tableau HTML simple pour la matrice
+        const canvas = document.getElementById('cmChart');
+        const parent = canvas.parentElement;
+        canvas.remove();
+
+        let html = '<table class="table table-bordered text-center" style="max-width:500px">';
+        html += '<thead><tr><th>Réel \\ Prédit</th>';
+        classes.forEach(c => html += `<th>${c}</th>`);
+        html += '</tr></thead><tbody>';
+        matrix.forEach((row, i) => {
+            html += `<tr><th>${classes[i]}</th>`;
+            row.forEach((v, j) => {
+                const bg = i === j ? 'background:#d4edda' : (v > 0 ? 'background:#f8d7da' : '');
+                html += `<td style="${bg};font-weight:${i===j?'bold':'normal'}">${v}</td>`;
+            });
+            html += '</tr>';
+        });
+        html += '</tbody></table>';
+        parent.innerHTML = html;
+    }
+    /*]]>*/
+</script>
+</body>
+</html>

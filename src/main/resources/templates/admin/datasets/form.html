@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Créer un Dataset — NLP Annotation</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', sans-serif; background: #f3f4f6; }
+        .navbar {
+            background: linear-gradient(135deg, #1a1a2e, #0f3460);
+            color: white;
+            padding: 16px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .navbar h1 { font-size: 18px; }
+        .navbar a {
+            color: rgba(255,255,255,0.8);
+            text-decoration: none;
+            font-size: 14px;
+            background: rgba(255,255,255,0.1);
+            padding: 6px 14px;
+            border-radius: 6px;
+        }
+        .container { padding: 40px 32px; max-width: 800px; margin: 0 auto; }
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 32px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+        .card h2 {
+            color: #1a1a2e;
+            margin-bottom: 8px;
+        }
+        .card-subtitle {
+            color: #6b7280;
+            font-size: 14px;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 6px;
+        }
+        input[type="text"], input[type="file"], textarea, select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.2s;
+        }
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: #0f3460;
+        }
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+        .help-text {
+            font-size: 12px;
+            color: #6b7280;
+            margin-top: 4px;
+        }
+        .form-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 24px;
+        }
+        .btn-primary {
+            background: #0f3460;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        .btn-secondary {
+            background: #6b7280;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        .alert {
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .alert-error {
+            background: #fef2f2;
+            color: #dc2626;
+            border: 1px solid #fecaca;
+        }
+    </style>
+</head>
+<body>
+<nav class="navbar">
+    <h1>🧠 NLP Annotation Platform</h1>
+    <a href="#" onclick="logout()">⎋ Déconnexion</a>
+
+    <script>
+        function logout() {
+            fetch('/logout', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                credentials: 'same-origin'
+            }).then(() => {
+                window.location.href = '/login?logout=true';
+            });
+        }
+    </script>
+</nav>
+
+<div class="container">
+    <div class="card">
+        <h2>📂 Créer un nouveau Dataset</h2>
+        <div class="card-subtitle">Importez un fichier CSV ou JSON pour créer un nouveau jeu de données à annoter</div>
+
+        <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+
+        <form method="post" enctype="multipart/form-data" th:action="@{/admin/datasets/new}">
+            <div class="form-group">
+                <label>Nom du dataset *</label>
+                <input type="text" name="nom" required placeholder="Ex: Sentiment Analysis 2024">
+                <div class="help-text">Nom unique pour identifier ce dataset</div>
+            </div>
+
+            <div class="form-group">
+                <label>Description</label>
+                <textarea name="description" placeholder="Décrivez brièvement ce dataset..."></textarea>
+            </div>
+
+            <div class="form-group">
+                <label>Classes possibles *</label>
+                <input type="text" name="classes" required placeholder="Ex: positive,negative,neutral">
+                <div class="help-text">Séparez les classes par des virgules. Ex: N,E,C ou positif,negatif,neutre</div>
+            </div>
+
+            <div class="form-group">
+                <label>Fichier (CSV ou JSON) *</label>
+                <input type="file" name="file" accept=".csv,.json" required>
+                <div class="help-text">
+                    Format CSV: colonnes "texte" ou "texte1,texte2"<br>
+                    Format JSON: [{"texte1": "...", "texte2": "..."}]
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn-primary">✓ Créer le dataset</button>
+                <a th:href="@{/admin/datasets}" class="btn-secondary">← Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+</body>
+</html>

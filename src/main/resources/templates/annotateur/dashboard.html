@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Annotateur — NLP Annotation</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', sans-serif; background: #f3f4f6; }
+
+        .navbar {
+            background: linear-gradient(135deg, #064e3b, #065f46);
+            color: white;
+            padding: 16px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .navbar h1 { font-size: 18px; }
+        .navbar a {
+            color: rgba(255,255,255,0.8);
+            text-decoration: none;
+            font-size: 14px;
+            background: rgba(255,255,255,0.1);
+            padding: 6px 14px;
+            border-radius: 6px;
+        }
+
+        .container { padding: 40px 32px; max-width: 960px; margin: 0 auto; }
+
+        .welcome {
+            background: white;
+            border-radius: 12px;
+            padding: 28px 32px;
+            margin-bottom: 24px;
+            border-left: 4px solid #065f46;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+        .welcome h2 { color: #064e3b; font-size: 22px; margin-bottom: 6px; }
+        .welcome p { color: #6b7280; font-size: 14px; }
+
+        .badge {
+            display: inline-block;
+            background: #d1fae5;
+            color: #065f46;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 2px 10px;
+            border-radius: 20px;
+            margin-left: 8px;
+            vertical-align: middle;
+        }
+
+        /* Stats rapides */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 16px;
+            margin-bottom: 28px;
+        }
+        .stat-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+        }
+        .stat-card .icon { font-size: 28px; margin-bottom: 8px; }
+        .stat-card .number { font-size: 24px; font-weight: 700; color: #064e3b; }
+        .stat-card .label { font-size: 12px; color: #6b7280; margin-top: 2px; }
+
+        .alert-success {
+            background: #f0fdf4;
+            color: #16a34a;
+            border: 1px solid #bbf7d0;
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        /* Datasets avec tâches */
+        .dataset-block {
+            background: white;
+            border-radius: 12px;
+            padding: 0;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            overflow: hidden;
+        }
+        .dataset-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid #e5e7eb;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .dataset-header-left h3 {
+            font-size: 16px;
+            color: #1a1a2e;
+            margin-bottom: 4px;
+        }
+        .dataset-header-left p {
+            font-size: 13px;
+            color: #6b7280;
+        }
+
+        .progress-wrap {
+            width: 200px;
+        }
+        .progress-label {
+            font-size: 12px;
+            color: #6b7280;
+            margin-bottom: 4px;
+            text-align: right;
+        }
+        .progress-bar {
+            background: #e5e7eb;
+            border-radius: 20px;
+            height: 8px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            background: #065f46;
+            height: 100%;
+            border-radius: 20px;
+            transition: width 0.4s;
+        }
+        .progress-fill.complete { background: #10b981; }
+
+        .dataset-actions {
+            padding: 16px 24px;
+            border-top: 1px solid #e5e7eb;
+            background: #f9fafb;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .classes-list {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .class-badge {
+            background: #dbeafe;
+            color: #1e40af;
+            padding: 2px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .btn-annotate {
+            background: #065f46;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+            transition: background 0.2s;
+        }
+        .btn-annotate:hover { background: #064e3b; }
+        .btn-annotate.done {
+            background: #6b7280;
+            cursor: default;
+        }
+
+        /* État vide */
+        .empty-state {
+            background: white;
+            border-radius: 12px;
+            padding: 60px 40px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+        .empty-state .icon { font-size: 52px; margin-bottom: 16px; }
+        .empty-state p { color: #6b7280; font-size: 15px; line-height: 1.6; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <h1>🧠 NLP Annotation Platform</h1>
+    <a href="#" onclick="logout()">⎋ Déconnexion</a>
+    <script>
+        function logout() {
+            fetch('/logout', { method: 'POST', credentials: 'same-origin' })
+                .then(() => window.location.href = '/login?logout=true');
+        }
+    </script>
+</nav>
+
+<div class="container">
+
+    <!-- Alerte flash -->
+    <div th:if="${success}" class="alert-success" th:text="${success}"></div>
+
+    <!-- Bienvenue -->
+    <div class="welcome">
+        <h2>Bonjour, <span th:text="${username}">Annotateur</span> <span class="badge">ANNOTATEUR</span></h2>
+        <p>Voici vos datasets assignés. Cliquez sur « Annoter » pour commencer ou reprendre.</p>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="icon">📂</div>
+            <div class="number" th:text="${tachesParDataset != null ? tachesParDataset.size() : 0}">0</div>
+            <div class="label">Datasets assignés</div>
+        </div>
+        <div class="stat-card">
+            <div class="icon">📝</div>
+            <div class="number" th:text="${totalTaches != null ? totalTaches : 0}">0</div>
+            <div class="label">Textes à annoter</div>
+        </div>
+        <div class="stat-card">
+            <div class="icon">✅</div>
+            <div class="number" th:text="${totalAnnotees != null ? totalAnnotees : 0}">0</div>
+            <div class="label">Annotations faites</div>
+        </div>
+        <div class="stat-card">
+            <div class="icon">⏳</div>
+            <div class="number"
+                 th:text="${totalTaches != null and totalAnnotees != null ? totalTaches - totalAnnotees : 0}">
+                0
+            </div>
+            <div class="label">Restantes</div>
+        </div>
+    </div>
+
+    <!-- Liste des datasets -->
+    <div th:if="${tachesParDataset == null or tachesParDataset.empty}" class="empty-state">
+        <div class="icon">📭</div>
+        <p>Aucune tâche affectée pour le moment.<br>L'administrateur vous assignera des tâches prochainement.</p>
+    </div>
+
+    <div th:unless="${tachesParDataset == null or tachesParDataset.empty}">
+        <div th:each="entry : ${tachesParDataset}" class="dataset-block">
+
+            <!-- En-tête du dataset -->
+            <div class="dataset-header">
+                <div class="dataset-header-left">
+                    <h3>📂 <span th:text="${entry.key.nomDataset}">Dataset</span></h3>
+                    <p th:text="${entry.value.size()} + ' textes à annoter'">N textes</p>
+                </div>
+
+                <!-- Barre de progression -->
+                <div class="progress-wrap" th:with="prog=${progressionParDataset[entry.key.id]}">
+                    <div class="progress-label"
+                         th:text="${prog[0]} + ' / ' + ${prog[1]} + ' annotés'">
+                        0 / 0 annotés
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill"
+                             th:classappend="${prog[0] == prog[1] and prog[1] > 0 ? 'complete' : ''}"
+                             th:style="'width: ' + (${prog[1]} > 0 ? (${prog[0]} * 100 / ${prog[1]}) : 0) + '%;'">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pied du bloc : classes + bouton -->
+            <div class="dataset-actions">
+                <div class="classes-list">
+                    <span th:each="classe : ${entry.key.classesPossibles}"
+                          class="class-badge"
+                          th:text="${classe.libelleClasse}">N</span>
+                </div>
+
+                <!-- Bouton annoter : pointe vers la 1ère tâche non annotée ou la 1ère tâche -->
+                <a th:with="
+                        tachesList=${entry.value},
+                        prog=${progressionParDataset[entry.key.id]},
+                        premiereTache=${tachesList[0]}"
+                   th:href="@{/annotateur/tache/{id}(id=${premiereTache.id}, index=0)}"
+                   th:classappend="${prog[0] == prog[1] and prog[1] > 0 ? 'btn-annotate done' : 'btn-annotate'}"
+                   th:text="${prog[0] == prog[1] and prog[1] > 0 ? '✓ Terminé' : (prog[0] > 0 ? '▶ Reprendre' : '▶ Annoter')}">
+                    Annoter
+                </a>
+            </div>
+        </div>
+    </div>
+
+</div>
+</body>
+</html>
